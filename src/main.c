@@ -87,34 +87,59 @@ static void set_fullscreen_window(SDL_Window *win, bool fullscreen)
     SDL_SetWindowFullscreen(win, fullscreen);
 }
 
+/* Affiche l'erreur en boite de dialogue ET sur stderr (visible dans PowerShell). */
+static void fatal(const char *title, const char *detail)
+{
+    char msg[512];
+    SDL_snprintf(msg, sizeof msg, "%s\n\n%s", title, detail ? detail : "");
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Offroad Rush", msg, NULL);
+    fprintf(stderr, "%s: %s\n", title, detail ? detail : "");
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
-        SDL_Log("SDL init error: %s", SDL_GetError());
+        fatal("Impossible d'initialiser SDL3", SDL_GetError());
         return 1;
     }
 
     SDL_Window *win = SDL_CreateWindow("Offroad Rush", 1280, 720,
                                        SDL_WINDOW_RESIZABLE);
     if (!win) {
-        SDL_Log("Window error: %s", SDL_GetError());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Offroad Rush",
+                                 "Creation de la fenetre impossible.", NULL);
+        fprintf(stderr, "Window error: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
 
     Renderer *ren = render_create(win);
-    if (!ren) { SDL_Log("Renderer error"); SDL_DestroyWindow(win); SDL_Quit(); return 1; }
+    if (!ren) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Offroad Rush",
+                                 "Creation du moteur de rendu impossible.", win);
+        fprintf(stderr, "Renderer error: %s\n", SDL_GetError());
+        SDL_DestroyWindow(win);
+        SDL_Quit();
+        return 1;
+    }
     Font *font = render_font(ren);
-    if (!font) { SDL_Log("Font error"); render_destroy(ren); SDL_DestroyWindow(win); SDL_Quit(); return 1; }
+    if (!font) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Offroad Rush",
+                                 "Creation de la police impossible.", win);
+        render_destroy(ren);
+        SDL_DestroyWindow(win);
+        SDL_Quit();
+        return 1;
+    }
 
     Sfx *sfx = sfx_create();
     if (!sfx) SDL_Log("Audio indisponible (le jeu continue sans son) : %s", SDL_GetError());
 
     const uint32_t seed = (uint32_t)time(NULL);
     World *world = world_create(seed);
-    Race race;
+    Race race = { 0 };
     Menu menu = { 0, 2, 2 };
     Screen screen = SCREEN_MENU;
     GameMode mode = MODE_RACE;
