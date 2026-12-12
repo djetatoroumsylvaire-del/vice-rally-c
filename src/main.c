@@ -26,29 +26,32 @@ static void draw_menu(SDL_Window *win, Font *font, const Menu *m)
 {
     SDL_Renderer *renderer = SDL_GetRenderer(win);
 
-    /* Fond tropical : ciel, soleil, pelouse. */
-    const int win_w = 1280, win_h = 720;
+    /* Fond tropical : ciel, soleil, pelouse — adapte a la taille reelle. */
+    int win_w = 1280, win_h = 720;
+    SDL_GetWindowSize(win, &win_w, &win_h);
+    float scale = win_w / 1280.0f < win_h / 720.0f ? win_w / 1280.0f : win_h / 720.0f;
+    if (scale < 0.5f) scale = 0.5f;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
     const SDL_FRect grass = { 0, 0, (float)win_w, (float)win_h };
     SDL_SetRenderDrawColor(renderer, 18, 60, 30, 255);
     SDL_RenderFillRect(renderer, &grass);
-    const SDL_FRect sky = { 0, 0, (float)win_w, 260 };
+    const SDL_FRect sky = { 0, 0, (float)win_w, 260 * scale };
     SDL_SetRenderDrawColor(renderer, 60, 140, 200, 255);
     SDL_RenderFillRect(renderer, &sky);
-    const SDL_FRect sun = { (float)win_w - 200, 50, 110, 110 };
+    const SDL_FRect sun = { (float)win_w - 200 * scale - 20, 50 * scale, 110 * scale, 110 * scale };
     SDL_SetRenderDrawColor(renderer, 255, 210, 90, 255);
     SDL_RenderFillRect(renderer, &sun);
 
     /* Titre */
     const char *title = "OFFROAD RUSH";
-    const float ts = 9.0f;
+    const float ts = 9.0f * scale;
     const float tw = font_width(title, ts);
-    font_draw(font, renderer, (win_w - tw) / 2, 70, title, ts, 255, 220, 60, 255);
+    font_draw(font, renderer, ((float)win_w - tw) / 2, 70 * scale, title, ts, 255, 220, 60, 255);
     const char *sub = "Course tout-terrain style GTA6 - C + SDL3";
-    const float ss = 3.0f;
+    const float ss = 3.0f * scale;
     const float sw = font_width(sub, ss);
-    font_draw(font, renderer, (win_w - sw) / 2, 160, sub, ss, 220, 230, 240, 255);
+    font_draw(font, renderer, ((float)win_w - sw) / 2, 160 * scale, sub, ss, 220, 230, 240, 255);
 
     /* Options */
     const char *items[3] = { "COURSE", "BALADE LIBRE", "" };
@@ -57,29 +60,30 @@ static void draw_menu(SDL_Window *win, Font *font, const Menu *m)
     char opp_buf[32];
     SDL_snprintf(opp_buf, sizeof opp_buf, "ADVERSAIRES : <%d>", m->opponents);
 
-    const float oy = 330;
+    const float oy = 330 * scale;
     for (int i = 0; i < 2; ++i) {
         const bool sel = m->selection == i;
-        const float sc = 5.0f;
+        const float sc = 5.0f * scale;
         const float w = font_width(items[i], sc);
-        font_draw(font, renderer, (win_w - w) / 2, oy + i * 70, items[i], sc,
+        font_draw(font, renderer, ((float)win_w - w) / 2, oy + i * 70 * scale, items[i], sc,
                   sel ? 255 : 160, sel ? 200 : 170, sel ? 60 : 180, 255);
     }
     {
         const bool sel = m->selection == 2;
-        const float sc = 4.0f;
+        const float sc = 4.0f * scale;
         const float w1 = font_width(laps_buf, sc);
-        font_draw(font, renderer, (win_w - w1 - 320) / 2, oy + 150, laps_buf, sc,
-                  sel ? 255 : 170, sel ? 160 : 170, sel ? 60 : 190, 255);
+        font_draw(font, renderer, ((float)win_w - w1) / 2 - 160 * scale, oy + 150 * scale,
+                  laps_buf, sc, sel ? 255 : 170, sel ? 160 : 170, sel ? 60 : 190, 255);
         const float w2 = font_width(opp_buf, sc);
-        font_draw(font, renderer, (win_w + 320) / 2 - w2 / 2 + 160 - w2 / 2, oy + 150, opp_buf, sc,
-                  sel ? 255 : 170, sel ? 160 : 170, sel ? 60 : 190, 255);
+        font_draw(font, renderer, ((float)win_w - w2) / 2 + 160 * scale, oy + 150 * scale,
+                  opp_buf, sc, sel ? 255 : 170, sel ? 160 : 170, sel ? 60 : 190, 255);
     }
 
     const char *help = "ENTREE : valider   FLECHES : naviguer   ECHAP : quitter";
-    const float hs = 3.0f;
+    const float hs = 3.0f * scale;
     const float hw = font_width(help, hs);
-    font_draw(font, renderer, (win_w - hw) / 2, (float)win_h - 60, help, hs, 200, 210, 200, 220);
+    font_draw(font, renderer, ((float)win_w - hw) / 2, (float)win_h - 60 * scale,
+              help, hs, 200, 210, 200, 220);
 }
 
 static void set_fullscreen_window(SDL_Window *win, bool fullscreen)
