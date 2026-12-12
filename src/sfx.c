@@ -10,6 +10,8 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+#define TAU_F 6.2831853f
+
 #define SAMPLES_PER_TICK 128
 
 /* Le moteur tourne en boucle continue (2 oscillateurs + bruit).
@@ -47,7 +49,7 @@ static void make_crash(Sfx *s)
     for (int i = 0; i < 6000; ++i) {
         const float t = (float)i / 48000.0f;
         const float env = expf(-t * 26.0f);
-        buf[i] = next_noise(s) * env * 0.9f + sinf(2.0f * M_PI * 70.0f * t) * env * 0.35f;
+        buf[i] = next_noise(s) * env * 0.9f + sinf(TAU_F * 70.0f * t) * env * 0.35f;
     }
     push_oneshot(s, buf, 6000, 0.85f);
 }
@@ -59,7 +61,7 @@ static void make_checkpoint(Sfx *s)
         const float t = (float)i / 48000.0f;
         const float env = t < 0.08f ? t / 0.08f : expf(-(t - 0.08f) * 9.0f);
         const float f = t < 0.09f ? 660.0f : 990.0f;
-        buf[i] = sinf(2.0f * M_PI * f * t) * env * 0.5f;
+        buf[i] = sinf(TAU_F * f * t) * env * 0.5f;
     }
     push_oneshot(s, buf, 8000, 0.7f);
 }
@@ -71,7 +73,7 @@ static void make_lap(Sfx *s)
         const float t = (float)i / 48000.0f;
         const float env = t < 0.05f ? t / 0.05f : expf(-(t - 0.05f) * 5.0f);
         const float f = t < 0.11f ? 523.0f : (t < 0.22f ? 659.0f : 784.0f);
-        buf[i] = sinf(2.0f * M_PI * f * t) * env * 0.5f;
+        buf[i] = sinf(TAU_F * f * t) * env * 0.5f;
     }
     push_oneshot(s, buf, 14000, 0.7f);
 }
@@ -84,7 +86,7 @@ static void make_win(Sfx *s)
         const float t = (float)i / 48000.0f;
         const int n = (int)(t / 0.09f);
         const float env = expf(-(t - n * 0.09f) * 4.5f);
-        buf[i] = sinf(2.0f * M_PI * notes[n < 6 ? n : 5] * t) * env * 0.45f;
+        buf[i] = sinf(TAU_F * notes[n < 6 ? n : 5] * t) * env * 0.45f;
     }
     push_oneshot(s, buf, 24000, 0.8f);
 }
@@ -96,7 +98,7 @@ static void make_beep(Sfx *s, float freq, float dur)
     for (int i = 0; i < n; ++i) {
         const float t = (float)i / 48000.0f;
         const float env = t < 0.01f ? t / 0.01f : expf(-(t - 0.01f) * 6.0f);
-        buf[i] = sinf(2.0f * M_PI * freq * t) * env * 0.55f;
+        buf[i] = sinf(TAU_F * freq * t) * env * 0.55f;
     }
     push_oneshot(s, buf, n, 0.8f);
 }
@@ -111,8 +113,8 @@ static void fill_buffer(Sfx *s, float *out, int frames)
         s->phase2 += f2 / 48000.0f;
         if (s->phase1 > 1.0f) s->phase1 -= 1.0f;
         if (s->phase2 > 1.0f) s->phase2 -= 1.0f;
-        float sample = (sinf(2.0f * M_PI * s->phase1) * 0.6f
-                        + sinf(2.0f * M_PI * s->phase2) * 0.25f
+        float sample = (sinf(TAU_F * s->phase1) * 0.6f
+                        + sinf(TAU_F * s->phase2) * 0.25f
                         + next_noise(s) * (0.06f + s->engine_target * 0.22f))
                        * s->engine_gain;
 
